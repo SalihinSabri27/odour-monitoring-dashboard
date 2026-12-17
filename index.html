@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odour Monitoring Data Sheet — Dashboard &amp; PDF Generator</title>
+  <!-- Tailwind CSS via CDN for responsive field & office styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    /* A4 Landscape Print Styling matching the Official Odour Monitoring Data Sheet */
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #print-modal, #print-modal * {
+        visibility: visible;
+      }
+      #print-modal {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      #print-modal-chrome {
+        display: none !important;
+      }
+      #print-sheet-wrapper {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .sheet-page {
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .sheet-page:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 shadow-xl border border-slate-700 flex items-center gap-3">
+    <span id="toast-icon" class="text-sky-400 font-bold text-lg">✓</span>
+    <span id="toast-msg" class="text-sm font-medium">Action completed</span>
+  </div>
+
+  <!-- Confirmation Modal (Replaces browser confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-body" class="text-sm text-slate-600 mt-2">Are you sure?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- A4 Landscape Print / PDF Preview Modal -->
+  <div id="print-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <!-- Non-printable Modal Control Bar -->
+    <div id="print-modal-chrome" class="max-w-[1160px] mx-auto mb-4 bg-slate-900 text-white px-4 py-3 rounded-2xl border border-slate-700 shadow-xl flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+        <div>
+          <h3 class="text-sm font-bold">Odour Monitoring Data Sheet — Print / PDF Preview (A4 Landscape)</h3>
+          <p class="text-xs text-slate-300">Formatted to match the official ES Group Data Sheet. Tip: Uncheck <strong>Headers and footers</strong> in your browser print dialog to hide timestamps and URLs.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-xs transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+          Print / Save PDF
+        </button>
+        <button type="button" onclick="closePrintModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Close Preview
+        </button>
+      </div>
+    </div>
+
+    <!-- Printable A4 Landscape Sheet Container -->
+    <div id="print-sheet-wrapper" class="max-w-[1160px] mx-auto bg-white text-black rounded-2xl shadow-2xl border border-slate-300 p-5 sm:p-7">
+      <!-- Populated dynamically by renderPrintSheet() -->
+    </div>
+  </div>
+
+  <!-- Top Application Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="h-12 px-2.5 py-1.5 rounded-xl bg-white shadow-xs shrink-0 flex items-center justify-center border border-slate-200/80" title="Environmental Science (M) Sdn Bhd">
+            <img src="ESM_Logo_FA.jpg" alt="Environmental Science (M) Sdn Bhd" class="h-full max-h-[44px] w-auto object-contain rounded" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <svg viewBox="0 0 260 96" class="h-full max-h-[42px] w-auto hidden" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <clipPath id="esmGlobeClipHeader">
+                  <circle cx="48" cy="48" r="40" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#esmGlobeClipHeader)">
+                <rect x="8" y="8" width="80" height="40" fill="#2DB63B" />
+                <rect x="8" y="48" width="80" height="40" fill="#233787" />
+                <path d="M-2 58 Q30 14 78 -2" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                <path d="M8 70 Q40 24 88 8" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                <path d="M18 82 Q50 36 96 20" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                <path d="M28 92 Q60 48 104 32" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                <path d="M40 98 Q70 58 110 44" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" />
+                <path d="M54 102 Q80 68 114 56" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              </g>
+              <text x="102" y="34" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Environmental</text>
+              <text x="102" y="55" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Science (M)</text>
+              <text x="102" y="76" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Sdn Bhd</text>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Odour Monitoring Data Sheet</h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30">Field &amp; PDF Dashboard</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">ES Group — Client-side ambient &amp; boundary odour logging (Auto-saved locally)</p>
+          </div>
+        </div>
+
+        <!-- Global Toolbar Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openPrintModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+            Generate / Print Data Sheet (PDF)
+          </button>
+          <button type="button" onclick="promptLoadSample()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-xs transition">
+            Load Sample Data
+          </button>
+          <button type="button" onclick="promptClearData()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Clear / Reset Form
+          </button>
+          <button type="button" onclick="exportJSON()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            Export JSON
+          </button>
+          <label class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            Import JSON
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Grid: Header Particulars + Interactive Legends & Notes -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <!-- Left: Sheet Header Particulars (Name, Date, Project + Summary Stats) -->
+      <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">1. Monitoring Particulars</h2>
+            <span id="kpi-points-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">6 Points</span>
+          </div>
+          <div>
+            <label for="meta-name" class="block text-xs font-semibold text-slate-700 mb-1">Name (Assessor / Officer)</label>
+            <input type="text" id="meta-name" oninput="updateMeta('name', this.value)" placeholder="e.g., En. Salihin Sabri" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="meta-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input type="date" id="meta-date" oninput="updateMeta('date', this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="meta-project" class="block text-xs font-semibold text-slate-700 mb-1">Project</label>
+            <textarea id="meta-project" rows="2" oninput="updateMeta('project', this.value)" placeholder="e.g., Ambient Odour Monitoring at Industrial Boundary" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <span class="block text-[10px] uppercase font-bold text-slate-400">Logged</span>
+            <span id="stat-logged" class="text-base font-bold text-slate-900">0</span>
+          </div>
+          <div>
+            <span class="block text-[10px] uppercase font-bold text-slate-400">Detected</span>
+            <span id="stat-detected" class="text-base font-bold text-amber-600">0</span>
+          </div>
+          <div>
+            <span class="block text-[10px] uppercase font-bold text-slate-400">Peak D/T</span>
+            <span id="stat-peak-dt" class="text-base font-bold text-sky-700">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Official Legends & Reference Panel -->
+      <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">2. Legends &amp; Field Reference</h2>
+            <p class="text-xs text-slate-500">Tick general site weather, precipitation, wind direction (click compass points), and wind speed legends for the printed sheet.</p>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400">Copyright of ES Group</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <!-- Weather Conditions & Precipitation Checkboxes -->
+          <div class="md:col-span-5 grid grid-cols-2 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 text-xs">
+            <div>
+              <p class="font-bold text-slate-800 mb-2">Weather Conditions</p>
+              <div id="legend-weather-list" class="space-y-1.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            <div>
+              <p class="font-bold text-slate-800 mb-2">Precipitation</p>
+              <div id="legend-precip-list" class="space-y-1.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Wind Direction (Blowing From) 8-Point Inward Compass -->
+          <div class="md:col-span-4 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 flex flex-col items-center text-center">
+            <p class="text-xs font-bold text-slate-800 mb-1">Wind Direction (Blowing From)</p>
+            <div id="dashboard-compass" class="w-40 h-40 flex items-center justify-center">
+              <!-- Populated with interactive SVG 8-point inward arrow rose -->
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">Click compass directions to highlight on sheet</p>
+          </div>
+
+          <!-- Wind Speed Description & Standard Notes -->
+          <div class="md:col-span-3 space-y-3 text-xs">
+            <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+              <p class="font-bold text-slate-800 mb-1.5">Wind Speed Description</p>
+              <div id="legend-windspeed-list" class="space-y-1 text-[11px] text-slate-700">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <div class="bg-amber-50/80 p-3 rounded-xl border border-amber-200/80 text-[11px] text-slate-800">
+              <p class="font-bold text-amber-900 mb-1">Note:</p>
+              <ol class="list-decimal list-inside space-y-0.5">
+                <li><strong>D/T</strong> = 60 / 30 / 15 / 7 / 4 / 2</li>
+                <li><strong>I</strong> = Intermittent; <strong>C</strong> = Continuous; <strong>ND</strong> = Not Detected</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Monitoring Data Entry Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">3. Monitoring Observations &amp; Hedonic Tone Log</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Enter field readings per monitoring point. Click <strong>I / C / ND</strong> for duration and pick an emoji face on the 5-point <strong>Hedonic Tone Scale</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="addRow()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-xs transition flex items-center gap-1.5">
+            <span>+ Add Row</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-left border-collapse min-w-[1520px]">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3 px-2 w-10 text-center">#</th>
+              <th class="py-3 px-2.5 w-36">Location / Marking</th>
+              <th class="py-3 px-2.5 w-28">Time</th>
+              <th class="py-3 px-2.5 w-40">Temp (°C) / RH (%)</th>
+              <th class="py-3 px-2.5 w-36">Weather</th>
+              <th class="py-3 px-2.5 w-40">Wind Speed &amp; Dir</th>
+              <th class="py-3 px-2.5 w-28 text-center">D/T</th>
+              <th class="py-3 px-2.5 w-44">Odour Description</th>
+              <th class="py-3 px-2.5 w-32 text-center">Odour Duration<br/><span class="text-[10px] font-normal normal-case text-slate-500">(I / C / ND)</span></th>
+              <th class="py-3 px-2.5 w-40">Potential Source</th>
+              <th class="py-3 px-3 w-80 text-center">Hedonic Tone Scale<br/><span class="text-[10px] font-normal normal-case text-slate-500">(Pleasant → Unbearable)</span></th>
+              <th class="py-3 px-2 w-24 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="monitoring-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p><strong>Odour Monitoring Data Sheet</strong> — Copyright of ES Group</p>
+      <p>Client-Side Edition — All entries remain strictly in your local browser storage unless exported.</p>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION JAVASCRIPT LOGIC                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'odour_monitoring_sheet_v1';
+
+    const WEATHER_OPTIONS = [
+      'Mostly Sunny',
+      'Partly Sunny',
+      'Mostly Cloudy',
+      'Overcast',
+      'Hazy'
+    ];
+
+    const PRECIP_OPTIONS = [
+      'None',
+      'Fog',
+      'Rain',
+      'Drizzle'
+    ];
+
+    const WIND_SPEED_OPTIONS = [
+      'Calm (< 0.4 m/s)',
+      'Light (0.4 - 2.2 m/s)',
+      'Moderate (2.2 - 6.7 m/s)',
+      'Strong (> 6.7 m/s)'
+    ];
+
+    const COMPASS_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+    const DT_PRESETS = ['ND', '< 2', '2', '4', '7', '15', '30', '60'];
+
+    const HEDONIC_LEVELS = [
+      { value: 1, short: 'Pleasant', label: 'Pleasant' },
+      { value: 2, short: 'Neutral', label: 'Neutral' },
+      { value: 3, short: 'Unpleasant', label: 'Unpleasant' },
+      { value: 4, short: 'Very Unpleasant', label: 'Very Unpleasant' },
+      { value: 5, short: 'Unbearable', label: 'Unbearable' }
+    ];
+
+    // Crisp vector facial expression icons (emojis) matching the 5 Hedonic Tone levels in the PDF
+    function getHedonicFaceSVG(level, sizePx = 22, isPrint = false) {
+      const stroke = '#0f172a';
+      const fillMap = {
+        1: isPrint ? '#f8fafc' : '#dcfce7', // Pleasant (happy smiling face)
+        2: isPrint ? '#f8fafc' : '#e0f2fe', // Neutral (straight mouth)
+        3: isPrint ? '#f8fafc' : '#fef3c7', // Unpleasant (frowning face)
+        4: isPrint ? '#f8fafc' : '#ffedd5', // Very Unpleasant (distressed/grimacing face)
+        5: isPrint ? '#f8fafc' : '#fee2e2'  // Unbearable (sick/X-eyes nauseated face)
+      };
+      const faceFill = fillMap[level] || '#ffffff';
+
+      let features = '';
+      if (level === 1) {
+        // Pleasant: Happy eyes + wide smile
+        features = `
+          <circle cx="8.5" cy="9.5" r="1.25" fill="${stroke}" />
+          <circle cx="15.5" cy="9.5" r="1.25" fill="${stroke}" />
+          <path d="M 7.5 13.5 Q 12 18.2 16.5 13.5" fill="none" stroke="${stroke}" stroke-width="1.65" stroke-linecap="round" />
+        `;
+      } else if (level === 2) {
+        // Neutral: Dots + flat horizontal line mouth
+        features = `
+          <circle cx="8.5" cy="9.5" r="1.25" fill="${stroke}" />
+          <circle cx="15.5" cy="9.5" r="1.25" fill="${stroke}" />
+          <line x1="8" y1="15" x2="16" y2="15" stroke="${stroke}" stroke-width="1.65" stroke-linecap="round" />
+        `;
+      } else if (level === 3) {
+        // Unpleasant: Slightly angled brows + downward frown
+        features = `
+          <line x1="7" y1="7.5" x2="10" y2="8.3" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round" />
+          <line x1="17" y1="7.5" x2="14" y2="8.3" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round" />
+          <circle cx="8.5" cy="10" r="1.2" fill="${stroke}" />
+          <circle cx="15.5" cy="10" r="1.2" fill="${stroke}" />
+          <path d="M 8 16.2 Q 12 12.6 16 16.2" fill="none" stroke="${stroke}" stroke-width="1.65" stroke-linecap="round" />
+        `;
+      } else if (level === 4) {
+        // Very Unpleasant: Furrowed brows + wavy/grimacing distressed mouth
+        features = `
+          <path d="M 6.8 7.4 L 10.2 9" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round" />
+          <path d="M 17.2 7.4 L 13.8 9" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round" />
+          <circle cx="8.5" cy="10.4" r="1.2" fill="${stroke}" />
+          <circle cx="15.5" cy="10.4" r="1.2" fill="${stroke}" />
+          <path d="M 7.5 16 Q 9.7 13.5 12 15.3 Q 14.3 13.5 16.5 16" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" />
+        `;
+      } else {
+        // Unbearable: X-eyes + puffed nauseated cheeks / sick frown
+        features = `
+          <path d="M 7.2 8.2 L 9.8 10.8 M 9.8 8.2 L 7.2 10.8" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round" />
+          <path d="M 14.2 8.2 L 16.8 10.8 M 16.8 8.2 L 14.2 10.8" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round" />
+          <path d="M 7.5 14.5 Q 8.8 15.8 7.5 17" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M 16.5 14.5 Q 15.2 15.8 16.5 17" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M 8.3 15.8 Q 12 13.4 15.7 15.8" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" />
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 24 24" width="${sizePx}" height="${sizePx}" class="inline-block shrink-0" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.2" fill="${faceFill}" stroke="${stroke}" stroke-width="1.6" />
+          ${features}
+        </svg>
+      `;
+    }
+
+    function uid() {
+      return 'row_' + Math.random().toString(36).substring(2, 9);
+    }
+
+    function createEmptyRow(index = 1) {
+      return {
+        id: uid(),
+        locationMarking: '',
+        time: '',
+        temperature: '',
+        humidity: '',
+        windSpeed: '',
+        windDirection: '',
+        weather: '',
+        dt: '',
+        odourDescription: '',
+        duration: '', // 'I' | 'C' | 'ND' | ''
+        potentialSource: '',
+        hedonicTone: null // 1..5 or null
+      };
+    }
+
+    function createEmptyState() {
+      return {
+        meta: {
+          name: '',
+          date: '',
+          project: '',
+          weatherChecked: [],
+          precipChecked: [],
+          windDirChecked: [],
+          windSpeedChecked: []
+        },
+        rows: Array.from({ length: 6 }, (_, i) => createEmptyRow(i + 1))
+      };
+    }
+
+    function createSampleState() {
+      return {
+        meta: {
+          name: 'En. Salihin Sabri',
+          date: '2026-12-15',
+          project: 'Boundary & Ambient Odour Monitoring — Sungai Buloh Industrial Park',
+          weatherChecked: ['Partly Sunny'],
+          precipChecked: ['None'],
+          windDirChecked: ['NE', 'E'],
+          windSpeedChecked: ['Light (0.4 - 2.2 m/s)']
+        },
+        rows: [
+          {
+            id: uid(),
+            locationMarking: 'OM-1 (North Gate)',
+            time: '09:15 AM',
+            temperature: '29.4',
+            humidity: '74',
+            windSpeed: '1.1',
+            windDirection: 'NE',
+            weather: 'Partly Sunny',
+            dt: 'ND',
+            odourDescription: 'No odour detected',
+            duration: 'ND',
+            potentialSource: 'Nil',
+            hedonicTone: 2
+          },
+          {
+            id: uid(),
+            locationMarking: 'OM-2 (East Boundary)',
+            time: '09:40 AM',
+            temperature: '30.2',
+            humidity: '71',
+            windSpeed: '1.5',
+            windDirection: 'E',
+            weather: 'Partly Sunny',
+            dt: '4',
+            odourDescription: 'Mild organic / earthy',
+            duration: 'I',
+            potentialSource: 'Wastewater equalization tank',
+            hedonicTone: 3
+          },
+          {
+            id: uid(),
+            locationMarking: 'OM-3 (South Fence)',
+            time: '10:05 AM',
+            temperature: '31.0',
+            humidity: '68',
+            windSpeed: '1.8',
+            windDirection: 'SE',
+            weather: 'Mostly Sunny',
+            dt: '7',
+            odourDescription: 'Sour / fermented',
+            duration: 'C',
+            potentialSource: 'Sludge dewatering area',
+            hedonicTone: 4
+          },
+          {
+            id: uid(),
+            locationMarking: 'OM-4 (West Receptor)',
+            time: '10:30 AM',
+            temperature: '31.6',
+            humidity: '65',
+            windSpeed: '0.8',
+            windDirection: 'E',
+            weather: 'Mostly Sunny',
+            dt: '2',
+            odourDescription: 'Faint chemical solvent',
+            duration: 'I',
+            potentialSource: 'Production exhaust stack',
+            hedonicTone: 3
+          },
+          createEmptyRow(5),
+          createEmptyRow(6)
+        ]
+      };
+    }
+
+    function normalizeState(raw) {
+      const base = createEmptyState();
+      const state = Object.assign({}, base, raw || {});
+      state.meta = Object.assign({}, base.meta, (raw && raw.meta) || {});
+      state.meta.weatherChecked = Array.isArray(state.meta.weatherChecked) ? state.meta.weatherChecked : [];
+      state.meta.precipChecked = Array.isArray(state.meta.precipChecked) ? state.meta.precipChecked : [];
+      state.meta.windDirChecked = Array.isArray(state.meta.windDirChecked) ? state.meta.windDirChecked : [];
+      state.meta.windSpeedChecked = Array.isArray(state.meta.windSpeedChecked) ? state.meta.windSpeedChecked : [];
+      state.rows = Array.isArray(state.rows) && state.rows.length > 0
+        ? state.rows.map(r => ({
+            id: r.id || uid(),
+            locationMarking: r.locationMarking !== undefined ? String(r.locationMarking) : '',
+            time: r.time !== undefined ? String(r.time) : '',
+            temperature: r.temperature !== undefined ? String(r.temperature) : '',
+            humidity: r.humidity !== undefined ? String(r.humidity) : '',
+            windSpeed: r.windSpeed !== undefined ? String(r.windSpeed) : '',
+            windDirection: r.windDirection !== undefined ? String(r.windDirection) : '',
+            weather: r.weather !== undefined ? String(r.weather) : '',
+            dt: r.dt !== undefined ? String(r.dt) : '',
+            odourDescription: r.odourDescription !== undefined ? String(r.odourDescription) : '',
+            duration: r.duration !== undefined ? String(r.duration) : '',
+            potentialSource: r.potentialSource !== undefined ? String(r.potentialSource) : '',
+            hedonicTone: [1, 2, 3, 4, 5].includes(Number(r.hedonicTone)) ? Number(r.hedonicTone) : null
+          }))
+        : base.rows;
+      return state;
+    }
+
+    let appState = loadFromStorage();
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return normalizeState(JSON.parse(raw));
+        }
+      } catch (e) {
+        console.warn('Could not load localStorage:', e);
+      }
+      return normalizeState(createEmptyState());
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save localStorage:', e);
+      }
+      updateStats();
+    }
+
+    // Toast notification
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = message;
+      icon.textContent = isError ? '!' : '✓';
+      icon.className = isError ? 'text-rose-400 font-bold text-lg' : 'text-sky-400 font-bold text-lg';
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // Custom Confirmation Modal
+    function openConfirm(title, body, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-body').textContent = body;
+      modal.classList.remove('hidden');
+
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const okBtn = document.getElementById('confirm-ok');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // Crisp 8-point Wind Direction (Blowing From) SVG Compass Rose matching PDF
+    function buildCompassSVG(sizePx = 128, interactive = false) {
+      const selectedDirs = new Set(appState.meta.windDirChecked || []);
+      const dirCoords = {
+        N:  { x1: 100, y1: 28,  x2: 100, y2: 88,  ax: 100, ay: 58,  tx: 100, ty: 18,  ang: 180 },
+        NE: { x1: 151, y1: 49,  x2: 109, y2: 91,  ax: 130, ay: 70,  tx: 165, ty: 41,  ang: 225 },
+        E:  { x1: 172, y1: 100, x2: 112, y2: 100, ax: 142, ay: 100, tx: 186, ty: 104.5, ang: 270 },
+        SE: { x1: 151, y1: 151, x2: 109, y2: 109, ax: 130, ay: 130, tx: 165, ty: 166, ang: 315 },
+        S:  { x1: 100, y1: 172, x2: 100, y2: 112, ax: 100, ay: 142, tx: 100, ty: 190, ang: 0 },
+        SW: { x1: 49,  y1: 151, x2: 91,  y2: 109, ax: 70,  ay: 130, tx: 34,  ty: 166, ang: 45 },
+        W:  { x1: 28,  y1: 100, x2: 88,  y2: 100, ax: 58,  ay: 100, tx: 14,  ty: 104.5, ang: 90 },
+        NW: { x1: 49,  y1: 49,  x2: 91,  y2: 91,  ax: 70,  ay: 70,  tx: 34,  ty: 41,  ang: 135 }
+      };
+
+      const spokesHTML = COMPASS_DIRS.map(dir => {
+        const c = dirCoords[dir];
+        const isSel = selectedDirs.has(dir);
+        const lineColor = isSel ? (interactive ? '#0284c7' : '#000000') : '#475569';
+        const lineWidth = isSel ? '2.6' : '1.3';
+        const clickAttr = interactive ? `onclick="toggleLegendCheck('windDirChecked', '${dir}', ${!isSel})" style="cursor:pointer;"` : '';
+        return `
+          <g ${clickAttr}>
+            <line x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="${lineColor}" stroke-width="${lineWidth}" />
+            <polygon points="0,-6 -4.5,5 4.5,5" transform="translate(${c.ax},${c.ay}) rotate(${c.ang})" fill="${lineColor}" />
+            ${isSel ? `<circle cx="${c.tx}" cy="${c.ty - 4}" r="11" fill="${interactive ? '#e0f2fe' : 'none'}" stroke="${lineColor}" stroke-width="1.5" />` : ''}
+            <text x="${c.tx}" y="${c.ty}" text-anchor="middle" font-size="${dir.length === 1 ? '13' : '11'}" font-weight="${isSel ? '900' : '700'}" fill="${lineColor}">${dir}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 200 200" width="${sizePx}" height="${sizePx}" class="select-none" aria-label="Wind Direction Blowing From Compass">
+          <circle cx="100" cy="100" r="62" fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="2 2" />
+          <circle cx="100" cy="100" r="5.5" fill="#0f172a" />
+          ${spokesHTML}
+        </svg>
+      `;
+    }
+
+    // Render Header Particulars & Legends
+    function renderHeaderAndLegends() {
+      const m = appState.meta;
+      document.getElementById('meta-name').value = m.name || '';
+      document.getElementById('meta-date').value = m.date || '';
+      document.getElementById('meta-project').value = m.project || '';
+
+      const weatherList = document.getElementById('legend-weather-list');
+      weatherList.innerHTML = WEATHER_OPTIONS.map(opt => {
+        const checked = (m.weatherChecked || []).includes(opt);
+        return `
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLegendCheck('weatherChecked', '${opt}', this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" />
+            <span>${opt}</span>
+          </label>
+        `;
+      }).join('');
+
+      const precipList = document.getElementById('legend-precip-list');
+      precipList.innerHTML = PRECIP_OPTIONS.map(opt => {
+        const checked = (m.precipChecked || []).includes(opt);
+        return `
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLegendCheck('precipChecked', '${opt}', this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" />
+            <span>${opt}</span>
+          </label>
+        `;
+      }).join('');
+
+      const windSpeedList = document.getElementById('legend-windspeed-list');
+      windSpeedList.innerHTML = WIND_SPEED_OPTIONS.map(opt => {
+        const checked = (m.windSpeedChecked || []).includes(opt);
+        return `
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLegendCheck('windSpeedChecked', '${opt}', this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" />
+            <span>${escapeHtml(opt)}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('dashboard-compass').innerHTML = buildCompassSVG(144, true);
+    }
+
+    function updateMeta(field, value) {
+      appState.meta[field] = value;
+      saveToStorage();
+    }
+
+    function toggleLegendCheck(listKey, item, isChecked) {
+      if (!Array.isArray(appState.meta[listKey])) appState.meta[listKey] = [];
+      if (isChecked) {
+        if (!appState.meta[listKey].includes(item)) appState.meta[listKey].push(item);
+      } else {
+        appState.meta[listKey] = appState.meta[listKey].filter(v => v !== item);
+      }
+      saveToStorage();
+      if (listKey === 'windDirChecked') {
+        document.getElementById('dashboard-compass').innerHTML = buildCompassSVG(144, true);
+      }
+    }
+
+    // Render Header Particulars & Legends
+    function renderHeaderAndLegends() {
+      const m = appState.meta;
+      document.getElementById('meta-name').value = m.name || '';
+      document.getElementById('meta-date').value = m.date || '';
+      document.getElementById('meta-project').value = m.project || '';
+
+      const weatherList = document.getElementById('legend-weather-list');
+      weatherList.innerHTML = WEATHER_OPTIONS.map(opt => {
+        const checked = (m.weatherChecked || []).includes(opt);
+        return `
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLegendCheck('weatherChecked', '${opt}', this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" />
+            <span>${opt}</span>
+          </label>
+        `;
+      }).join('');
+
+      const precipList = document.getElementById('legend-precip-list');
+      precipList.innerHTML = PRECIP_OPTIONS.map(opt => {
+        const checked = (m.precipChecked || []).includes(opt);
+        return `
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLegendCheck('precipChecked', '${opt}', this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" />
+            <span>${opt}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('dashboard-compass').innerHTML = buildCompassSVG(136);
+    }
+
+    function updateMeta(field, value) {
+      appState.meta[field] = value;
+      saveToStorage();
+    }
+
+    function toggleLegendCheck(listKey, item, isChecked) {
+      if (!Array.isArray(appState.meta[listKey])) appState.meta[listKey] = [];
+      if (isChecked) {
+        if (!appState.meta[listKey].includes(item)) appState.meta[listKey].push(item);
+      } else {
+        appState.meta[listKey] = appState.meta[listKey].filter(v => v !== item);
+      }
+      saveToStorage();
+    }
+
+    // Update KPI summary counters
+    function updateStats() {
+      const total = appState.rows.length;
+      let logged = 0;
+      let detected = 0;
+      let maxDT = null;
+
+      appState.rows.forEach(r => {
+        const hasContent = r.locationMarking.trim() || r.time.trim() || r.odourDescription.trim() || r.duration || r.hedonicTone;
+        if (hasContent) logged++;
+        if (r.duration === 'I' || r.duration === 'C') detected++;
+        const numDT = parseFloat(String(r.dt).replace(/[^0-9.]/g, ''));
+        if (!isNaN(numDT)) {
+          if (maxDT === null || numDT > maxDT) maxDT = numDT;
+        }
+      });
+
+      document.getElementById('kpi-points-badge').textContent = `${total} Point${total === 1 ? '' : 's'}`;
+      document.getElementById('stat-logged').textContent = logged;
+      document.getElementById('stat-detected').textContent = detected;
+      document.getElementById('stat-peak-dt').textContent = maxDT !== null ? `${maxDT} D/T` : '—';
+    }
+
+    // Render Main Data Entry Table
+    function renderMonitoringTable() {
+      const tbody = document.getElementById('monitoring-table-body');
+      const weatherSuggestions = [...WEATHER_OPTIONS, ...PRECIP_OPTIONS.filter(p => p !== 'None')];
+
+      if (appState.rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" class="py-8 text-center text-slate-400">No monitoring rows. Click <strong>+ Add Row</strong> to begin.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = appState.rows.map((row, idx) => {
+        return `
+          <tr class="hover:bg-slate-50/70 align-middle">
+            <td class="py-2.5 px-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+
+            <!-- Location / Marking -->
+            <td class="py-2.5 px-2">
+              <input type="text" value="${escapeAttr(row.locationMarking)}" oninput="updateRowField('${row.id}', 'locationMarking', this.value)" placeholder="e.g., OM-1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+            </td>
+
+            <!-- Time -->
+            <td class="py-2.5 px-2">
+              <input type="text" value="${escapeAttr(row.time)}" oninput="updateRowField('${row.id}', 'time', this.value)" placeholder="09:15 AM" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-center" />
+            </td>
+
+            <!-- Temperature / Relative Humidity -->
+            <td class="py-2.5 px-2">
+              <div class="flex items-center gap-1.5">
+                <div class="relative flex-1">
+                  <input type="text" inputmode="decimal" value="${escapeAttr(row.temperature)}" oninput="updateRowField('${row.id}', 'temperature', this.value)" placeholder="30.0" title="Temperature (°C)" class="w-full rounded-lg border border-slate-300 pl-2 pr-5 py-1.5 text-xs text-center tabular-nums" />
+                  <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 pointer-events-none">°C</span>
+                </div>
+                <div class="relative flex-1">
+                  <input type="text" inputmode="decimal" value="${escapeAttr(row.humidity)}" oninput="updateRowField('${row.id}', 'humidity', this.value)" placeholder="70" title="Relative Humidity (%)" class="w-full rounded-lg border border-slate-300 pl-2 pr-4 py-1.5 text-xs text-center tabular-nums" />
+                  <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 pointer-events-none">%</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Weather -->
+            <td class="py-2.5 px-2">
+              <input type="text" list="weather-datalist" value="${escapeAttr(row.weather)}" oninput="updateRowField('${row.id}', 'weather', this.value)" placeholder="Partly Sunny" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            </td>
+
+            <!-- Wind Speed & Direction -->
+            <td class="py-2.5 px-2">
+              <div class="flex items-center gap-1.5">
+                <div class="relative flex-1">
+                  <input type="text" inputmode="decimal" value="${escapeAttr(row.windSpeed)}" oninput="updateRowField('${row.id}', 'windSpeed', this.value)" placeholder="1.2" title="Wind Speed (m/s)" class="w-full rounded-lg border border-slate-300 pl-2 pr-6 py-1.5 text-xs text-center tabular-nums" />
+                  <span class="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 pointer-events-none">m/s</span>
+                </div>
+                <select onchange="updateRowField('${row.id}', 'windDirection', this.value)" title="Wind Direction (Blowing From)" class="w-16 rounded-lg border border-slate-300 px-1.5 py-1.5 text-xs font-bold bg-white">
+                  <option value="" ${!row.windDirection ? 'selected' : ''}>Dir</option>
+                  ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'Calm'].map(d => `
+                    <option value="${d}" ${row.windDirection === d ? 'selected' : ''}>${d}</option>
+                  `).join('')}
+                </select>
+              </div>
+            </td>
+
+            <!-- D/T -->
+            <td class="py-2.5 px-2">
+              <input type="text" list="dt-datalist" value="${escapeAttr(row.dt)}" oninput="updateRowField('${row.id}', 'dt', this.value)" placeholder="ND / 7" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-center font-semibold" />
+            </td>
+
+            <!-- Odour Description -->
+            <td class="py-2.5 px-2">
+              <input type="text" value="${escapeAttr(row.odourDescription)}" oninput="updateRowField('${row.id}', 'odourDescription', this.value)" placeholder="e.g., Musty / No odour" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            </td>
+
+            <!-- Odour Duration (I / C / ND pill selector) -->
+            <td class="py-2.5 px-2 text-center">
+              <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 gap-0.5" role="group" aria-label="Odour Duration">
+                ${['I', 'C', 'ND'].map(code => {
+                  const active = row.duration === code;
+                  const activeCls = code === 'ND'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : (code === 'C' ? 'bg-rose-600 text-white shadow-xs' : 'bg-amber-500 text-slate-950 shadow-xs');
+                  return `
+                    <button type="button" onclick="toggleRowDuration('${row.id}', '${code}')" class="px-2 py-1 rounded-md text-[11px] font-bold transition ${active ? activeCls : 'text-slate-600 hover:bg-slate-200/70'}">
+                      ${code}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </td>
+
+            <!-- Potential Source -->
+            <td class="py-2.5 px-2">
+              <input type="text" value="${escapeAttr(row.potentialSource)}" oninput="updateRowField('${row.id}', 'potentialSource', this.value)" placeholder="e.g., Effluent pond" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            </td>
+
+            <!-- Hedonic Tone Scale (5-point emoji + label selector matching PDF) -->
+            <td class="py-2 px-2.5">
+              <div class="w-full grid grid-cols-5 gap-1">
+                ${HEDONIC_LEVELS.map(lvl => {
+                  const selected = row.hedonicTone === lvl.value;
+                  let btnStyle = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                  if (selected) {
+                    if (lvl.value === 1) btnStyle = 'bg-emerald-600 text-white border-emerald-700 font-bold shadow-xs ring-2 ring-emerald-300';
+                    else if (lvl.value === 2) btnStyle = 'bg-sky-600 text-white border-sky-700 font-bold shadow-xs ring-2 ring-sky-300';
+                    else if (lvl.value === 3) btnStyle = 'bg-amber-500 text-slate-950 border-amber-600 font-bold shadow-xs ring-2 ring-amber-300';
+                    else if (lvl.value === 4) btnStyle = 'bg-orange-600 text-white border-orange-700 font-bold shadow-xs ring-2 ring-orange-300';
+                    else if (lvl.value === 5) btnStyle = 'bg-rose-600 text-white border-rose-700 font-bold shadow-xs ring-2 ring-rose-300';
+                  }
+                  return `
+                    <button type="button" onclick="toggleHedonicTone('${row.id}', ${lvl.value})" title="${lvl.label}" class="px-1 py-1.5 rounded-lg border text-[9.5px] leading-tight flex flex-col items-center justify-center gap-1 transition ${btnStyle}">
+                      ${getHedonicFaceSVG(lvl.value, 22, false)}
+                      <span class="truncate max-w-full">${lvl.short === 'Very Unpleasant' ? 'Very Unpl.' : lvl.short}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </td>
+
+            <!-- Row Actions (Move Up/Down, Duplicate, Delete) -->
+            <td class="py-2.5 px-1.5 text-center">
+              <div class="inline-flex items-center gap-0.5">
+                <button type="button" onclick="moveRow('${row.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="Move row up" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
+                </button>
+                <button type="button" onclick="moveRow('${row.id}', 1)" ${idx === appState.rows.length - 1 ? 'disabled' : ''} title="Move row down" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                <button type="button" onclick="duplicateRow('${row.id}')" title="Duplicate row" class="p-1 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                </button>
+                <button type="button" onclick="deleteRow('${row.id}')" title="Delete row" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') + `
+        <datalist id="weather-datalist">
+          ${weatherSuggestions.map(w => `<option value="${w}"></option>`).join('')}
+        </datalist>
+        <datalist id="dt-datalist">
+          ${DT_PRESETS.map(d => `<option value="${d}"></option>`).join('')}
+        </datalist>
+      `;
+    }
+
+    function updateRowField(rowId, field, value) {
+      const row = appState.rows.find(r => r.id === rowId);
+      if (!row) return;
+      row[field] = value;
+      saveToStorage();
+    }
+
+    function toggleRowDuration(rowId, code) {
+      const row = appState.rows.find(r => r.id === rowId);
+      if (!row) return;
+      row.duration = row.duration === code ? '' : code;
+      saveToStorage();
+      renderMonitoringTable();
+    }
+
+    function toggleHedonicTone(rowId, val) {
+      const row = appState.rows.find(r => r.id === rowId);
+      if (!row) return;
+      row.hedonicTone = row.hedonicTone === val ? null : val;
+      saveToStorage();
+      renderMonitoringTable();
+    }
+
+    function addRow() {
+      appState.rows.push(createEmptyRow(appState.rows.length + 1));
+      saveToStorage();
+      renderMonitoringTable();
+      showToast('Added new monitoring row');
+    }
+
+    function duplicateRow(rowId) {
+      const idx = appState.rows.findIndex(r => r.id === rowId);
+      if (idx === -1) return;
+      const copy = Object.assign({}, appState.rows[idx], { id: uid() });
+      appState.rows.splice(idx + 1, 0, copy);
+      saveToStorage();
+      renderMonitoringTable();
+      showToast('Duplicated monitoring row');
+    }
+
+    function deleteRow(rowId) {
+      if (appState.rows.length <= 1) {
+        showToast('At least one monitoring row must remain.', true);
+        return;
+      }
+      appState.rows = appState.rows.filter(r => r.id !== rowId);
+      saveToStorage();
+      renderMonitoringTable();
+      showToast('Removed monitoring row');
+    }
+
+    function moveRow(rowId, delta) {
+      const idx = appState.rows.findIndex(r => r.id === rowId);
+      const target = idx + delta;
+      if (idx === -1 || target < 0 || target >= appState.rows.length) return;
+      const [item] = appState.rows.splice(idx, 1);
+      appState.rows.splice(target, 0, item);
+      saveToStorage();
+      renderMonitoringTable();
+    }
+
+    // =========================================================================
+    // SAMPLE DATA, CLEAR, EXPORT JSON, IMPORT JSON
+    // =========================================================================
+    function promptLoadSample() {
+      openConfirm(
+        'Load Sample Odour Monitoring Data?',
+        'This will populate sample monitoring points so you can preview the dashboard and PDF layout.',
+        () => {
+          appState = normalizeState(createSampleState());
+          saveToStorage();
+          refreshAll();
+          showToast('Loaded sample odour monitoring data');
+        }
+      );
+    }
+
+    function promptClearData() {
+      openConfirm(
+        'Clear / Reset Entire Data Sheet?',
+        'All entries will be cleared back to a blank 6-row Odour Monitoring Data Sheet.',
+        () => {
+          appState = normalizeState(createEmptyState());
+          saveToStorage();
+          refreshAll();
+          showToast('Cleared form to blank data sheet');
+        }
+      );
+    }
+
+    function exportJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeProject = (appState.meta.project || 'Odour_Monitoring_Data_Sheet')
+        .replace(/[^a-z0-9]/gi, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '')
+        .slice(0, 45);
+      a.href = url;
+      a.download = `${safeProject || 'Odour_Monitoring_Sheet'}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup file');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !imported.meta || !Array.isArray(imported.rows)) {
+            throw new Error('Invalid Odour Monitoring JSON format');
+          }
+          appState = normalizeState(imported);
+          saveToStorage();
+          refreshAll();
+          showToast('Successfully imported JSON file');
+        } catch (err) {
+          showToast('Failed to import JSON: Invalid file format', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // PRINT / PDF SHEET RENDERER (MATCHING UPLOADED ES GROUP PDF LAYOUT)
+    // =========================================================================
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function openPrintModal() {
+      const wrapper = document.getElementById('print-sheet-wrapper');
+      wrapper.innerHTML = buildPrintableSheetHTML();
+      document.getElementById('print-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closePrintModal() {
+      document.getElementById('print-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // Render SVG 5-point Hedonic Tone Scale matching the PDF with 5 crisp face icons + horizontal scale line + selected marker
+    function renderPrintHedonicSVG(selectedValue) {
+      const points = [
+        { val: 1, x: 26,  label: 'Pleasant' },
+        { val: 2, x: 78,  label: 'Neutral' },
+        { val: 3, x: 134, label: 'Unpleasant' },
+        { val: 4, x: 198, label: 'Very Unpleasant' },
+        { val: 5, x: 260, label: 'Unbearable' }
+      ];
+
+      return `
+        <svg viewBox="0 0 288 48" class="w-full h-11 block mx-auto" aria-label="Hedonic Tone Scale">
+          <!-- Main horizontal baseline across all 5 points -->
+          <line x1="26" y1="26" x2="260" y2="26" stroke="#000000" stroke-width="1" />
+          ${points.map(p => {
+            const isSelected = selectedValue === p.val;
+            const cx = p.x;
+            const cy = 11.5;
+            const r = 8.2;
+
+            let faceInner = '';
+            if (p.val === 1) {
+              faceInner = `
+                <circle cx="${cx - 2.6}" cy="${cy - 2}" r="1" fill="#000" />
+                <circle cx="${cx + 2.6}" cy="${cy - 2}" r="1" fill="#000" />
+                <path d="M ${cx - 3.6} ${cy + 1.2} Q ${cx} ${cy + 5} ${cx + 3.6} ${cy + 1.2}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+              `;
+            } else if (p.val === 2) {
+              faceInner = `
+                <circle cx="${cx - 2.6}" cy="${cy - 2}" r="1" fill="#000" />
+                <circle cx="${cx + 2.6}" cy="${cy - 2}" r="1" fill="#000" />
+                <line x1="${cx - 3.2}" y1="${cy + 2.4}" x2="${cx + 3.2}" y2="${cy + 2.4}" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+              `;
+            } else if (p.val === 3) {
+              faceInner = `
+                <circle cx="${cx - 2.6}" cy="${cy - 1.6}" r="1" fill="#000" />
+                <circle cx="${cx + 2.6}" cy="${cy - 1.6}" r="1" fill="#000" />
+                <path d="M ${cx - 3.2} ${cy + 3.4} Q ${cx} ${cy + 0.4} ${cx + 3.2} ${cy + 3.4}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+              `;
+            } else if (p.val === 4) {
+              faceInner = `
+                <path d="M ${cx - 4} ${cy - 3.6} L ${cx - 1.4} ${cy - 2.2}" stroke="#000" stroke-width="1.1" stroke-linecap="round" />
+                <path d="M ${cx + 4} ${cy - 3.6} L ${cx + 1.4} ${cy - 2.2}" stroke="#000" stroke-width="1.1" stroke-linecap="round" />
+                <circle cx="${cx - 2.5}" cy="${cy - 1}" r="0.95" fill="#000" />
+                <circle cx="${cx + 2.5}" cy="${cy - 1}" r="0.95" fill="#000" />
+                <path d="M ${cx - 3.5} ${cy + 3.2} Q ${cx - 1.7} ${cy + 1.2} ${cx} ${cy + 2.6} Q ${cx + 1.7} ${cy + 1.2} ${cx + 3.5} ${cy + 3.2}" fill="none" stroke="#000" stroke-width="1.15" stroke-linecap="round" />
+              `;
+            } else {
+              faceInner = `
+                <path d="M ${cx - 3.6} ${cy - 3} L ${cx - 1.4} ${cy - 0.8} M ${cx - 1.4} ${cy - 3} L ${cx - 3.6} ${cy - 0.8}" stroke="#000" stroke-width="1.1" stroke-linecap="round" />
+                <path d="M ${cx + 1.4} ${cy - 3} L ${cx + 3.6} ${cy - 0.8} M ${cx + 3.6} ${cy - 3} L ${cx + 1.4} ${cy - 0.8}" stroke="#000" stroke-width="1.1" stroke-linecap="round" />
+                <path d="M ${cx - 3} ${cy + 3} Q ${cx} ${cy + 0.8} ${cx + 3} ${cy + 3}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+              `;
+            }
+
+            return `
+              <!-- Selection highlight ring around face when selected -->
+              ${isSelected ? `<circle cx="${cx}" cy="${cy}" r="${r + 2.6}" fill="none" stroke="#000000" stroke-width="1.6" />` : ''}
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="${isSelected ? '#e2e8f0' : '#ffffff'}" stroke="#000000" stroke-width="${isSelected ? '1.6' : '1.1'}" />
+              ${faceInner}
+
+              <!-- Vertical tick mark on baseline -->
+              <line x1="${p.x}" y1="22.5" x2="${p.x}" y2="29.5" stroke="#000000" stroke-width="1" />
+              ${isSelected ? `
+                <circle cx="${p.x}" cy="26" r="4.5" fill="#000000" />
+                <circle cx="${p.x}" cy="26" r="1.6" fill="#ffffff" />
+              ` : ''}
+              <text x="${p.x}" y="42" text-anchor="middle" font-size="7.1" font-weight="${isSelected ? '800' : '500'}" fill="#000000">${p.label}</text>
+            `;
+          }).join('')}
+        </svg>
+      `;
+    }
+
+    // Render I / C / ND with a crisp oval circle around the chosen duration code
+    function renderPrintDurationHTML(durationCode) {
+      const codes = ['I', 'C', 'ND'];
+      return `
+        <div class="inline-flex items-center justify-center gap-1 text-[10px] font-semibold">
+          ${codes.map((c, idx) => {
+            const isChosen = durationCode === c;
+            const spanHTML = isChosen
+              ? `<span class="inline-block px-1.5 py-0.2 border-[1.5px] border-black rounded-full font-extrabold">${c}</span>`
+              : `<span>${c}</span>`;
+            return idx < codes.length - 1 ? `${spanHTML}<span>/</span>` : spanHTML;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function buildPrintableSheetHTML() {
+      const m = appState.meta;
+      // Split rows into pages of 6 rows per A4 Landscape sheet matching the official ES Group PDF
+      const ROWS_PER_PAGE = 6;
+      const allRows = appState.rows.length > 0 ? appState.rows : Array.from({ length: 6 }, () => createEmptyRow());
+      const pages = [];
+      for (let i = 0; i < allRows.length; i += ROWS_PER_PAGE) {
+        const chunk = allRows.slice(i, i + ROWS_PER_PAGE);
+        while (chunk.length < ROWS_PER_PAGE) {
+          chunk.push(createEmptyRow());
+        }
+        pages.push(chunk);
+      }
+
+      return pages.map((pageRows, pageIdx) => `
+        <div class="sheet-page ${pageIdx > 0 ? 'mt-8 pt-6 border-t-2 border-dashed border-slate-300 print:mt-0 print:pt-0 print:border-t-0' : ''}">
+          <!-- Sheet Main Title with Environmental Science (M) Sdn Bhd Logo -->
+          <div class="relative flex items-center justify-center mb-2 min-h-[46px]">
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 h-10 flex items-center justify-center">
+              <img src="ESM_Logo_FA.jpg" alt="Environmental Science (M) Sdn Bhd" class="h-full max-h-[40px] w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+              <svg viewBox="0 0 260 96" class="h-full max-h-[38px] w-auto hidden" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <clipPath id="esmGlobeClipPrint_${pageIdx}">
+                    <circle cx="48" cy="48" r="40" />
+                  </clipPath>
+                </defs>
+                <g clip-path="url(#esmGlobeClipPrint_${pageIdx})">
+                  <rect x="8" y="8" width="80" height="40" fill="#2DB63B" />
+                  <rect x="8" y="48" width="80" height="40" fill="#233787" />
+                  <path d="M-2 58 Q30 14 78 -2" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                  <path d="M8 70 Q40 24 88 8" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                  <path d="M18 82 Q50 36 96 20" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                  <path d="M28 92 Q60 48 104 32" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none" />
+                  <path d="M40 98 Q70 58 110 44" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" />
+                  <path d="M54 102 Q80 68 114 56" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" fill="none" />
+                </g>
+                <text x="102" y="34" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Environmental</text>
+                <text x="102" y="55" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Science (M)</text>
+                <text x="102" y="76" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#1F1F1F" letter-spacing="-0.3">Sdn Bhd</text>
+              </svg>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold uppercase tracking-wide underline decoration-1 underline-offset-4">
+              ODOUR MONITORING DATA SHEET
+            </h1>
+          </div>
+
+          <!-- Top Header Block: Left Particulars + Right Legends Box -->
+          <div class="grid grid-cols-12 gap-3 items-start mb-2 text-[10px]">
+            <!-- Left: Name, Date, Project -->
+            <div class="col-span-4 space-y-2.5 pt-2">
+              <div class="flex items-end gap-1.5">
+                <span class="font-bold whitespace-nowrap">Name:</span>
+                <span class="flex-1 border-b border-black px-1 min-h-[16px] font-semibold">${escapeHtml(m.name || '')}</span>
+              </div>
+              <div class="flex items-end gap-1.5">
+                <span class="font-bold whitespace-nowrap">Date:</span>
+                <span class="flex-1 border-b border-black px-1 min-h-[16px] font-semibold">${escapeHtml(formatDisplayDate(m.date))}</span>
+              </div>
+              <div class="flex items-end gap-1.5">
+                <span class="font-bold whitespace-nowrap">Project:</span>
+                <span class="flex-1 border-b border-black px-1 min-h-[16px] font-semibold leading-tight">${escapeHtml(m.project || '')}</span>
+              </div>
+            </div>
+
+            <!-- Right: 4-Column Legends Box -->
+            <div class="col-span-8">
+              <div class="border border-black p-2">
+                <p class="font-bold text-[10px] mb-1">Legends:</p>
+                <div class="grid grid-cols-12 gap-2 items-center">
+                  <!-- Weather Conditions -->
+                  <div class="col-span-3 space-y-0.5 text-[9.5px]">
+                    <p class="font-bold underline mb-0.5">Weather Conditions</p>
+                    ${WEATHER_OPTIONS.map(opt => {
+                      const isChecked = (m.weatherChecked || []).includes(opt);
+                      return `
+                        <div class="flex items-center gap-1">
+                          <span class="inline-flex items-center justify-center w-3 h-3 border border-black text-[8px] font-bold leading-none">${isChecked ? '✓' : ''}</span>
+                          <span>${opt}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- Precipitation -->
+                  <div class="col-span-2 space-y-0.5 text-[9.5px]">
+                    <p class="font-bold underline mb-0.5">Precipitation</p>
+                    ${PRECIP_OPTIONS.map(opt => {
+                      const isChecked = (m.precipChecked || []).includes(opt);
+                      return `
+                        <div class="flex items-center gap-1">
+                          <span class="inline-flex items-center justify-center w-3 h-3 border border-black text-[8px] font-bold leading-none">${isChecked ? '✓' : ''}</span>
+                          <span>${opt}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- Wind Direction (Blowing From) Compass -->
+                  <div class="col-span-4 flex flex-col items-center justify-center text-center">
+                    <p class="font-bold text-[9.5px] mb-0.5">Wind Direction (Blowing From)</p>
+                    ${buildCompassSVG(84, false)}
+                  </div>
+
+                  <!-- Wind Speed Description -->
+                  <div class="col-span-3 space-y-0.5 text-[9.5px]">
+                    <p class="font-bold underline mb-0.5">Wind Speed Description</p>
+                    ${WIND_SPEED_OPTIONS.map(opt => {
+                      const isChecked = (m.windSpeedChecked || []).includes(opt);
+                      return `
+                        <div class="flex items-center gap-1">
+                          <span class="inline-flex items-center justify-center w-3 h-3 border border-black text-[8px] font-bold leading-none">${isChecked ? '✓' : ''}</span>
+                          <span>${escapeHtml(opt)}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Monitoring Data Table -->
+          <table class="w-full border-collapse border border-black text-[9.5px]">
+            <thead>
+              <tr class="bg-slate-100 font-bold text-center">
+                <th class="border border-black px-1.5 py-1.5 w-[10%]">Location /<br/>Marking</th>
+                <th class="border border-black px-1.5 py-1.5 w-[7%]">Time</th>
+                <th class="border border-black px-1.5 py-1.5 w-[10%]">Temperature /<br/>Relative Humidity</th>
+                <th class="border border-black px-1.5 py-1.5 w-[8%]">Weather</th>
+                <th class="border border-black px-1.5 py-1.5 w-[9%]">Wind Speed<br/>&amp; Direction</th>
+                <th class="border border-black px-1.5 py-1.5 w-[5%]">D/T</th>
+                <th class="border border-black px-1.5 py-1.5 w-[11%]">Odour Description</th>
+                <th class="border border-black px-1.5 py-1.5 w-[8%]">Odour<br/>Duration</th>
+                <th class="border border-black px-1.5 py-1.5 w-[11%]">Potential<br/>Source</th>
+                <th class="border border-black px-1.5 py-1.5 w-[21%]">Hedonic Tone Scale</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pageRows.map(r => {
+                const tempParts = [];
+                if (r.temperature.trim()) tempParts.push(`${escapeHtml(r.temperature.trim())} °C`);
+                if (r.humidity.trim()) tempParts.push(`${escapeHtml(r.humidity.trim())} %`);
+                const tempRhStr = tempParts.join(' / ');
+
+                const windParts = [];
+                if (r.windSpeed.trim()) windParts.push(`${escapeHtml(r.windSpeed.trim())} m/s`);
+                if (r.windDirection.trim()) windParts.push(escapeHtml(r.windDirection.trim()));
+                const windStr = windParts.join(' ');
+
+                return `
+                  <tr class="h-12">
+                    <td class="border border-black px-1.5 py-1 font-semibold">${escapeHtml(r.locationMarking)}</td>
+                    <td class="border border-black px-1.5 py-1 text-center">${escapeHtml(r.time)}</td>
+                    <td class="border border-black px-1.5 py-1 text-center">${tempRhStr}</td>
+                    <td class="border border-black px-1.5 py-1 text-center">${escapeHtml(r.weather)}</td>
+                    <td class="border border-black px-1.5 py-1 text-center">${windStr}</td>
+                    <td class="border border-black px-1.5 py-1 text-center font-bold">${escapeHtml(r.dt)}</td>
+                    <td class="border border-black px-1.5 py-1">${escapeHtml(r.odourDescription)}</td>
+                    <td class="border border-black px-1 py-1 text-center">${renderPrintDurationHTML(r.duration)}</td>
+                    <td class="border border-black px-1.5 py-1">${escapeHtml(r.potentialSource)}</td>
+                    <td class="border border-black px-1 py-0.5 text-center">${renderPrintHedonicSVG(r.hedonicTone)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <!-- Bottom Notes & Copyright Footer matching ES Group PDF -->
+          <div class="mt-1.5 flex flex-wrap items-start justify-between gap-2 text-[9px] text-black">
+            <div class="space-y-0.5">
+              <p class="font-bold">Note:</p>
+              <p>1. D/T = 60 / 30 / 15 / 7 / 4 / 2</p>
+              <p>2. I = Intermittent; C = Continuous; ND = Not Detected</p>
+            </div>
+            <div class="text-right space-y-0.5 self-end">
+              ${pages.length > 1 ? `<p class="text-slate-600">Page ${pageIdx + 1} of ${pages.length}</p>` : ''}
+              <p class="font-semibold">Copyright of ES Group</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function refreshAll() {
+      renderHeaderAndLegends();
+      renderMonitoringTable();
+      updateStats();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
